@@ -80,3 +80,10 @@ leave a burning candle unattended.
 
 MIT — see `LICENSE`.
 
+## Accessibility
+
+- Full keyboard operation with a visible focus ring.
+- Plain-language helpers beside every input; no jargon without a gloss.
+- `prefers-reduced-motion` respected; the intro is always tap-to-skip.
+- Print stylesheet strips navigation and controls for a clean recipe sheet.
+
