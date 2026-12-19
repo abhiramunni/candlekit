@@ -1,0 +1,21 @@
+CandleKit file manifest — 19 December 2026
+
+index.html                    56140 bytes
+README.md                      3694 bytes
+candlekit-hero.webp           94000 bytes
+candlekit-flatlay.webp       128306 bytes
+favicon.svg                     411 bytes
+404.html                        766 bytes
+robots.txt                       84 bytes
+sitemap.xml                     231 bytes
+LICENSE                        1069 bytes
+CHANGELOG.md                    600 bytes
+CONTRIBUTING.md                 571 bytes
+FORMULAS.md                    1465 bytes
+WICK-GUIDE.md                   889 bytes
+SCENT-NOTES.md                 1055 bytes
+BURN-TESTING.md                1049 bytes
+SAFETY.md                       975 bytes
+PRICING.md                      855 bytes
+
+Plus .nojekyll and .gitignore, created in the repo.
