@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CandleKit — Pour a Candle That Actually Burns Well</title>
+<meta name="description" content="Free candle-making calculator: wax and fragrance weights, wick size by jar diameter, batch cost, cure shelf and burn-test log. No signup, works offline after load.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#faf3e7;--paper2:#f3e8d5;--ink:#2b1a10;--ink2:#5d4633;--bronze:#a9712f;--amber:#e8a33d;--gold:#c9973f;--terra:#b4532a;--cream:#fffaf0;--line:#e3d2b8;--dark:#1d120a;--good:#5d7a3a;--bad:#a83a2a;--shadow:0 18px 44px rgba(60,35,10,.16);--r:20px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55;overflow-x:hidden}
+h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif;line-height:1.12}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+/* intro */
+#intro{position:fixed;inset:0;z-index:90;background:radial-gradient(ellipse at 50% 68%,#4a2a12 0%,#241407 52%,#120a04 100%);color:#f7e8cf;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;transition:opacity .6s,visibility .6s}
+#intro.hide{opacity:0;visibility:hidden;pointer-events:none}
+.flameWrap{width:74px;height:110px;position:relative;animation:rise .9s ease both}
+.flame{position:absolute;left:50%;bottom:18px;width:34px;height:58px;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 78%,#fff6d8 0%,#ffd873 34%,#f59b2e 62%,rgba(180,83,42,.0) 78%);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;filter:blur(.4px);animation:flick 1.15s ease-in-out infinite;transform-origin:50% 92%}
+.wickLine{position:absolute;left:50%;bottom:0;width:3px;height:22px;background:#3a2412;transform:translateX(-50%);border-radius:2px}
+.glow{position:absolute;left:50%;bottom:-6px;width:150px;height:150px;transform:translateX(-50%);background:radial-gradient(circle,rgba(245,155,46,.45),transparent 68%);animation:pulse 2.2s ease-in-out infinite}
+@keyframes flick{0%,100%{transform:translateX(-50%) rotate(-2.4deg) scaleY(1)}30%{transform:translateX(-52%) rotate(2deg) scaleY(1.07)}55%{transform:translateX(-48%) rotate(-1deg) scaleY(.95)}75%{transform:translateX(-50%) rotate(3deg) scaleY(1.04)}}
+@keyframes pulse{0%,100%{opacity:.65;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.14)}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+#introTitle{font-size:clamp(2.6rem,8vw,4.4rem);font-weight:700;letter-spacing:.01em;animation:rise .8s .15s ease both}
+#introSub{color:#e8cf9f;font-size:1rem;animation:rise .8s .3s ease both;padding:0 20px}
+.introBar{width:min(300px,70vw);height:4px;background:rgba(247,232,207,.18);border-radius:99px;overflow:hidden;margin-top:10px}
+.introBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--terra));border-radius:99px;animation:fill 3.4s linear forwards}
+@keyframes fill{to{width:100%}}
+.introSkip{font-size:.8rem;color:#cbb086;letter-spacing:.14em;text-transform:uppercase;animation:rise .8s .45s ease both}
+/* header */
+header{position:sticky;top:0;z-index:50;background:rgba(250,243,231,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:14px;padding:12px 0}
+.logo{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-weight:700;font-size:1.35rem;color:var(--ink);text-decoration:none}
+.logoMark{width:34px;height:34px;border-radius:10px;background:linear-gradient(150deg,#3a2110,#6b3d16);display:grid;place-items:center;box-shadow:0 6px 16px rgba(60,35,10,.3)}
+nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:var(--ink2);text-decoration:none;font-weight:600;font-size:.9rem;padding:8px 12px;border-radius:99px}
+nav a:hover{background:var(--paper2);color:var(--ink)}
+/* hero */
+.hero{background:linear-gradient(180deg,#241407,#33200f 70%,#3d2712);color:#f7e8cf;overflow:hidden;position:relative}
+.heroGrid{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center;padding:52px 0 46px}
+.eyebrow{letter-spacing:.2em;text-transform:uppercase;font-size:.74rem;font-weight:800;color:var(--amber)}
+.hero h1{font-size:clamp(2.3rem,5.4vw,3.9rem);margin:12px 0 14px}
+.hero h1 em{color:var(--amber);font-style:italic}
+.hero p.lead{color:#ecd9b4;font-size:1.06rem;max-width:34rem}
+.heroStats{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.hstat{background:rgba(255,250,240,.07);border:1px solid rgba(232,163,61,.35);border-radius:16px;padding:12px 16px;min-width:118px}
+.hstat b{display:block;font-family:Fraunces,serif;font-size:1.5rem;color:#fff}
+.hstat span{font-size:.78rem;color:#e0c491}
+.heroImgBox{position:relative;border-radius:26px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.45);border:1px solid rgba(232,163,61,.4)}
+.heroImg{width:100%;height:100%;min-height:340px;object-fit:cover;animation:kenburns 22s ease-in-out infinite alternate}
+@keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.12) translate(-1.6%,1.4%)}}
+.heroCap{position:absolute;left:14px;bottom:14px;background:rgba(29,18,10,.78);backdrop-filter:blur(8px);color:#f7e8cf;border:1px solid rgba(232,163,61,.4);padding:9px 14px;border-radius:12px;font-size:.85rem}
+.btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:99px;padding:13px 24px;font-weight:700;font-size:.96rem;background:linear-gradient(135deg,var(--amber),var(--terra));color:#fff;box-shadow:0 12px 26px rgba(180,83,42,.35);transition:transform .18s,box-shadow .18s;text-decoration:none}
+.btn:hover{transform:translateY(-2px);box-shadow:0 16px 32px rgba(180,83,42,.42)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--bronze);box-shadow:none}
+.btn.small{padding:9px 17px;font-size:.88rem}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+/* bench steps */
+.bench{background:var(--dark);color:#f7e8cf}
+.benchGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.step{padding:22px 20px;border-left:1px solid rgba(232,163,61,.22)}
+.step:first-child{border-left:none}
+.step b{font-family:Fraunces,serif;color:var(--amber);font-size:1.05rem;display:block;margin-bottom:4px}
+.step span{font-size:.88rem;color:#dcc49a}
+.stepNum{font-size:.72rem;letter-spacing:.18em;color:#a9825a;font-weight:800}
+section{padding:58px 0 10px}
+.secHead{max-width:44rem;margin-bottom:26px}
+.secHead h2{font-size:clamp(1.8rem,4vw,2.6rem);margin:8px 0 8px}
+.secHead p{color:var(--ink2)}
+.card{background:var(--cream);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+/* calculator */
+.calcGrid{display:grid;grid-template-columns:1.25fr .75fr;gap:24px;align-items:start}
+.recipe{padding:28px;position:relative;overflow:hidden}
+.recipe::before{content:"";position:absolute;top:0;left:0;right:0;height:7px;background:repeating-linear-gradient(90deg,var(--amber) 0 26px,var(--terra) 26px 52px,var(--bronze) 52px 78px)}
+.recipe h3{font-size:1.5rem;margin-bottom:4px}
+.helper{font-size:.9rem;color:var(--ink2);margin-bottom:18px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field label{display:block;font-weight:700;font-size:.86rem;margin-bottom:6px}
+.field small{display:block;color:var(--ink2);font-size:.78rem;margin-top:4px;font-weight:400}
+.field input,.field select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:1rem;color:var(--ink)}
+.field input:focus,.field select:focus{outline:2px solid var(--amber);border-color:var(--amber)}
+input[type=range]{accent-color:var(--terra);padding:0!important;border:none!important;background:transparent!important}
+.rangeRow{display:flex;align-items:center;gap:12px}
+.rangeVal{font-weight:800;min-width:52px;text-align:right;color:var(--terra)}
+.waxChips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 18px}
+.chip{border:1.5px solid var(--line);background:#fff;color:var(--ink2);border-radius:99px;padding:9px 16px;font-weight:700;font-size:.9rem;transition:all .15s}
+.chip:hover{border-color:var(--bronze)}
+.chip.on{background:var(--ink);color:#f7e8cf;border-color:var(--ink)}
+.results{margin-top:22px;border-top:2px dashed var(--line);padding-top:20px}
+.resGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.res{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
+.res b{display:block;font-family:Fraunces,serif;font-size:1.45rem;color:var(--ink)}
+.res span{font-size:.78rem;color:var(--ink2);font-weight:600}
+.res.hot{background:linear-gradient(150deg,#3a2110,#5d3413);border-color:#5d3413}
+.res.hot b{color:#ffd873}.res.hot span{color:#e8cf9f}
+.verdict{margin-top:16px;background:#f7ecd4;border:1px solid #e8d3a8;border-radius:14px;padding:14px 16px;font-size:.94rem}
+.verdict b{color:var(--terra)}
+.tempStrip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;text-align:center}
+.tempStrip div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 6px}
+.tempStrip b{display:block;font-size:1.05rem}
+.tempStrip span{font-size:.72rem;color:var(--ink2);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+/* jar visual */
+.jarCard{padding:26px;text-align:center;position:sticky;top:84px}
+.jarStage{height:300px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(ellipse at 50% 88%,#f0dcba,#fbf4e4 70%);border-radius:16px;position:relative;overflow:hidden;margin-bottom:16px}
+.jar{width:158px;height:216px;border:5px solid rgba(120,80,40,.55);border-top:none;border-radius:8px 8px 26px 26px;position:relative;background:rgba(255,255,255,.35);margin-bottom:26px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),0 18px 30px rgba(60,35,10,.22)}
+.jarFill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#f3d9a4,#e3b96e);border-radius:0 0 20px 20px;transition:height .5s ease}
+.jarFill::before{content:"";position:absolute;top:0;left:0;right:0;height:10px;background:#fbeecd;border-radius:50%}
+.jarWick{position:absolute;left:50%;width:4px;height:26px;background:#3a2412;transform:translateX(-50%);border-radius:2px;transition:bottom .5s ease}
+.jarFlame{position:absolute;left:50%;width:22px;height:40px;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 78%,#fff6d8,#ffd873 40%,#f59b2e 68%,transparent 80%);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;opacity:0;transition:opacity .4s,bottom .5s ease;animation:flick 1.15s ease-in-out infinite;transform-origin:50% 92%}
+.jar.lit .jarFlame{opacity:1}
+.jarGlow{position:absolute;left:50%;bottom:60px;width:230px;height:230px;transform:translateX(-50%);background:radial-gradient(circle,rgba(245,155,46,.4),transparent 68%);opacity:0;transition:opacity .5s;pointer-events:none}
+.jarStage.lit .jarGlow{opacity:1}
+.jarCard h3{font-size:1.3rem}
+.jarCard p{color:var(--ink2);font-size:.92rem;margin:6px 0 14px}
+.wickBadge{display:inline-block;background:var(--paper2);border:1px solid var(--line);border-radius:99px;padding:7px 15px;font-weight:700;font-size:.88rem;margin-bottom:14px}
+/* scent library */
+.scentRail{display:flex;gap:16px;overflow-x:auto;padding:6px 2px 18px;scroll-snap-type:x mandatory}
+.scent{min-width:252px;max-width:252px;scroll-snap-align:start;padding:20px;cursor:pointer;transition:transform .18s,border-color .18s;text-align:left;background:var(--cream)}
+.scent:hover{transform:translateY(-4px)}
+.scent.on{border-color:var(--terra);box-shadow:0 0 0 2px var(--terra),var(--shadow)}
+.scent .dot{width:40px;height:40px;border-radius:50%;margin-bottom:12px;box-shadow:inset 0 -6px 12px rgba(0,0,0,.22)}
+.scent h3{font-size:1.18rem;margin-bottom:4px}
+.scent p{font-size:.86rem;color:var(--ink2)}
+.notes{margin-top:12px;font-size:.8rem;line-height:1.7}
+.notes b{color:var(--bronze);text-transform:uppercase;font-size:.68rem;letter-spacing:.1em}
+.scentFoot{margin-top:12px;display:flex;justify-content:space-between;font-size:.8rem;font-weight:700;color:var(--terra)}
+/* cure shelf + burn log */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.panel{padding:26px}
+.panel h3{font-size:1.4rem;margin-bottom:4px}
+.batch{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;background:#fff}
+.batchTop{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.batchTop b{font-size:1.02rem}
+.pill{font-size:.74rem;font-weight:800;padding:4px 11px;border-radius:99px;white-space:nowrap}
+.pill.wait{background:#f7ecd4;color:#8a5a12}
+.pill.ready{background:#e6efda;color:var(--good)}
+.bar{height:9px;background:var(--paper2);border-radius:99px;overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--terra));border-radius:99px;transition:width .5s}
+.batchMeta{font-size:.85rem;color:var(--ink2)}
+.iconBtn{border:none;background:transparent;color:var(--ink2);font-size:1.05rem;padding:4px 8px;border-radius:8px}
+.iconBtn:hover{background:var(--paper2);color:var(--bad)}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--ink2);margin-top:14px;font-size:.94rem}
+.miniForm{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.miniForm .full{grid-column:1/-1}
+.logRow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:11px 2px;font-size:.92rem}
+.logRow:last-child{border-bottom:none}
+.logRow small{color:var(--ink2);display:block}
+.statRow{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+.miniStat{flex:1;min-width:96px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.miniStat b{display:block;font-family:Fraunces,serif;font-size:1.35rem}
+.miniStat span{font-size:.74rem;color:var(--ink2);font-weight:700}
+/* troubleshoot */
+.fixGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.fix{padding:22px}
+.fix h3{font-size:1.15rem;margin-bottom:8px;color:var(--terra)}
+.fix p{font-size:.9rem;color:var(--ink2)}
+.fix p b{color:var(--ink)}
+/* safety + guides */
+.safeGrid{display:grid;grid-template-columns:.9fr 1.1fr;gap:24px;align-items:start}
+.flatImg{width:100%;height:100%;min-height:320px;object-fit:cover;border-radius:var(--r);box-shadow:var(--shadow);animation:kenburns 24s ease-in-out infinite alternate}
+.imgBox{border-radius:var(--r);overflow:hidden}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;margin-top:10px;background:#fff;cursor:pointer;text-align:left;width:100%;font-size:.94rem;color:var(--ink)}
+.check .box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--bronze);display:grid;place-items:center;color:#fff;font-weight:800;font-size:.85rem;transition:all .15s;margin-top:1px}
+.check.done .box{background:var(--good);border-color:var(--good)}
+.check.done span{text-decoration:line-through;color:var(--ink2)}
+.guide{border:1px solid var(--line);border-radius:16px;margin-top:12px;background:var(--cream);overflow:hidden}
+.guideBtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:none;padding:17px 20px;font-weight:700;font-size:1rem;color:var(--ink);text-align:left}
+.guideBtn .chev{transition:transform .25s;color:var(--bronze);font-size:1.2rem}
+.guide.open .chev{transform:rotate(180deg)}
+.guideBody{max-height:0;overflow:hidden;transition:max-height .35s ease}
+.guideBody p{padding:0 20px 18px;color:var(--ink2);font-size:.94rem}
+footer{background:var(--dark);color:#dcc49a;margin-top:70px;padding:44px 0 34px}
+footer h3{color:#f7e8cf;font-size:1.4rem;margin-bottom:8px}
+footer p{font-size:.9rem;max-width:46rem}
+.footRow{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:22px;padding-top:20px;border-top:1px solid rgba(232,163,61,.25);font-size:.85rem}
+/* coach + toast */
+#coach{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:80;background:var(--ink);color:#f7e8cf;border-radius:18px;padding:18px 20px;width:min(430px,calc(100vw - 32px));box-shadow:0 24px 50px rgba(0,0,0,.4);transition:transform .45s cubic-bezier(.2,.9,.3,1.15)}
+#coach.show{transform:translate(-50%,0)}
+#coach b{font-family:Fraunces,serif;font-size:1.1rem;display:block;margin-bottom:4px}
+#coach p{font-size:.9rem;color:#e8cf9f}
+.coachRow{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.coachDots{display:flex;gap:6px}
+.coachDots i{width:8px;height:8px;border-radius:50%;background:rgba(247,232,207,.3)}
+.coachDots i.on{background:var(--amber)}
+#toast{position:fixed;left:50%;top:78px;transform:translate(-50%,-160%);z-index:85;background:var(--ink);color:#f7e8cf;padding:12px 22px;border-radius:99px;font-weight:700;font-size:.92rem;box-shadow:0 16px 36px rgba(0,0,0,.35);transition:transform .4s}
+#toast.show{transform:translate(-50%,0)}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:920px){.heroGrid,.calcGrid,.split,.safeGrid{grid-template-columns:1fr}.benchGrid{grid-template-columns:1fr 1fr}.step{border-top:1px solid rgba(232,163,61,.22)}.fixGrid{grid-template-columns:1fr 1fr}.jarCard{position:static}nav{display:none}}
+@media(max-width:560px){.fgrid,.miniForm{grid-template-columns:1fr}.resGrid{grid-template-columns:1fr 1fr}.tempStrip{grid-template-columns:1fr 1fr}.fixGrid{grid-template-columns:1fr}.benchGrid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div id="intro" role="button" aria-label="Skip intro" tabindex="0">
+  <div class="flameWrap"><div class="glow"></div><div class="flame"></div><div class="wickLine"></div></div>
+  <div id="introTitle" class="serif">CandleKit</div>
+  <div id="introSub">Wax, wick, fragrance — measured right, every pour.</div>
+  <div class="introBar"><i></i></div>
+  <div class="introSkip">Tap anywhere to skip</div>
+</div>
+
+<header><div class="wrap hbar">
+  <a class="logo" href="#top"><span class="logoMark"><svg width="18" height="22" viewBox="0 0 18 22" fill="none"><path d="M9 1c2.4 3.2 4 5.4 4 8a4 4 0 1 1-8 0c0-2.6 1.6-4.8 4-8z" fill="#f5b84e"/><rect x="8.2" y="13" width="1.6" height="3" fill="#f7e8cf"/><rect x="4" y="16" width="10" height="5" rx="1.5" fill="#f7e8cf"/></svg></span>CandleKit</a>
+  <nav>
+    <a href="#calculator">Calculator</a><a href="#scents">Scents</a><a href="#cure">Cure shelf</a><a href="#burn">Burn tests</a><a href="#fix">Troubleshoot</a><a href="#guides">Guides</a>
+  </nav>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap heroGrid">
+  <div>
+    <div class="eyebrow">The home candle bench</div>
+    <h1>Pour a candle that <em>actually</em> burns well.</h1>
+    <p class="lead">No more tunnelling, weak scent or mystery maths. Tell CandleKit your jar, and it weighs the wax and fragrance, sizes the wick, prices the batch and tells you when it is ready to light.</p>
+    <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
+      <a class="btn" href="#calculator">Start my recipe</a>
+      <a class="btn ghost" href="#scents" style="color:#f7e8cf;border-color:#e8a33d">Pick a scent first</a>
+    </div>
+    <div class="heroStats">
+      <div class="hstat"><b id="statBatches">0</b><span>batches on your shelf</span></div>
+      <div class="hstat"><b id="statReady">0</b><span>ready to light</span></div>
+      <div class="hstat"><b id="statTests">0</b><span>burn tests logged</span></div>
+    </div>
+  </div>
+  <div class="heroImgBox">
+    <img class="heroImg" src="candlekit-hero.webp" alt="Amber jar candles lit on a candle maker's wooden workbench at golden hour" onerror="this.style.display='none'">
+    <div class="heroCap">Small batches, honest maths, warm light.</div>
+  </div>
+</div></div>
+
+<div class="bench"><div class="wrap benchGrid">
+  <div class="step"><span class="stepNum">STEP 01</span><b>Measure the jar</b><span>Fill it with water, weigh the water. That weight is your jar size in ml.</span></div>
+  <div class="step"><span class="stepNum">STEP 02</span><b>Weigh, do not guess</b><span>Wax and fragrance by grams on a kitchen scale — never by spoon or eye.</span></div>
+  <div class="step"><span class="stepNum">STEP 03</span><b>Pour at temperature</b><span>Too hot cracks the top, too cold traps air. The recipe gives your numbers.</span></div>
+  <div class="step"><span class="stepNum">STEP 04</span><b>Cure, then test</b><span>Soy needs about two weeks. Then one honest burn test before you gift or sell.</span></div>
+</div></div>
+
+<section id="calculator"><div class="wrap">
+  <div class="secHead reveal"><div class="eyebrow">Recipe calculator</div><h2>Your pour, weighed to the gram</h2>
+  <p>Change anything and the recipe updates instantly. Fragrance load is a percentage of the wax weight — 6–8% suits most soy candles; more is not stronger, it just sweats and soots.</p></div>
+  <div class="calcGrid">
+    <div class="card recipe reveal">
+      <h3 id="recipeTitle">Soy candle recipe</h3>
+      <p class="helper">Pick your wax first — temperatures, cure time and the safe fragrance ceiling all change with it.</p>
+      <div class="waxChips" id="waxChips"></div>
+      <div class="fgrid">
+        <div class="field"><label for="jarMl">Jar size (ml of water it holds)</label><input id="jarMl" type="number" min="30" max="1000" step="10" value="200"><small>Tip: fill the jar with water and weigh it. 200 g of water = 200 ml.</small></div>
+        <div class="field"><label for="jarDia">Jar inner diameter (mm)</label><input id="jarDia" type="number" min="30" max="160" step="1" value="70"><small>Measure across the inside at the top. This picks your wick.</small></div>
+        <div class="field"><label for="jars">How many candles?</label><input id="jars" type="number" min="1" max="200" step="1" value="4"><small>Batch size. The recipe scales every weight for you.</small></div>
+        <div class="field"><label>Fill level</label><div class="rangeRow"><input id="fillPct" type="range" min="70" max="98" step="1" value="90"><span class="rangeVal" id="fillVal">90%</span></div><small>Leave headspace below the rim — 90% is a good default.</small></div>
+        <div class="field"><label>Fragrance load</label><div class="rangeRow"><input id="loadPct" type="range" min="0" max="14" step="0.5" value="8"><span class="rangeVal" id="loadVal">8%</span></div><small id="loadHint">Soy usually holds up to 10%.</small></div>
+        <div class="field"><label for="scentName">Scent name (for your label)</label><input id="scentName" type="text" maxlength="40" value="Amber Evening"><small>Or tap a blend in the scent library below.</small></div>
+      </div>
+      <div class="results">
+        <div class="resGrid">
+          <div class="res hot"><b id="resWax">600 g</b><span>wax to melt (batch)</span></div>
+          <div class="res hot"><b id="resFrag">48 g</b><span>fragrance oil (batch)</span></div>
+          <div class="res"><b id="resPer">162 g</b><span>mixture per candle</span></div>
+          <div class="res"><b id="resWick">ECO 8</b><span>suggested wick</span></div>
+          <div class="res"><b id="resBurn">39 hrs</b><span>estimated burn time</span></div>
+          <div class="res"><b id="resCure">14 days</b><span>cure before lighting</span></div>
+        </div>
+        <div class="tempStrip">
+          <div><b id="tMelt">85°C</b><span>Melt wax to</span></div>
+          <div><b id="tFrag">82°C</b><span>Add fragrance at</span></div>
+          <div><b id="tPour">57°C</b><span>Pour at</span></div>
+          <div><b id="tMax">10%</b><span>Max fragrance</span></div>
+        </div>
+        <div class="verdict" id="verdict"></div>
+        <div class="fgrid" style="margin-top:18px">
+          <div class="field"><label for="waxPrice">Wax price (₹ per kg)</label><input id="waxPrice" type="number" min="0" step="10" value="450"></div>
+          <div class="field"><label for="fragPrice">Fragrance price (₹ per 100 g)</label><input id="fragPrice" type="number" min="0" step="10" value="350"></div>
+          <div class="field"><label for="jarPrice">Jar + lid (₹ each)</label><input id="jarPrice" type="number" min="0" step="1" value="60"></div>
+          <div class="field"><label for="wickPrice">Wick + label (₹ each)</label><input id="wickPrice" type="number" min="0" step="1" value="12"></div>
+        </div>
+        <div class="resGrid" style="margin-top:16px">
+          <div class="res"><b id="resCost">₹0</b><span>cost per candle</span></div>
+          <div class="res"><b id="resBatchCost">₹0</b><span>whole batch cost</span></div>
+          <div class="res"><b id="resPrice">₹0</b><span>suggested price (2.5×)</span></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="saveBatchBtn">Save batch to cure shelf</button>
+          <button class="btn ghost" id="copyBtn">Copy recipe</button>
+        </div>
+      </div>
+    </div>
+    <div class="card jarCard reveal">
+      <div class="jarStage" id="jarStage"><div class="jarGlow"></div>
+        <div class="jar" id="jar"><div class="jarFill" id="jarFill"></div><div class="jarWick" id="jarWick"></div><div class="jarFlame" id="jarFlame"></div></div>
+      </div>
+      <div class="wickBadge" id="wickBadge">Wick: ECO 8 · single, centred</div>
+      <h3 id="jarTitle">Amber Evening</h3>
+      <p id="jarSub">200 ml jar · 90% fill · soy wax. The jar fills as you change the recipe — light it to preview the glow.</p>
+      <button class="btn small" id="lightBtn">Light the preview</button>
+    </div>
+  </div>
+</div></section>
+
+<section id="scents"><div class="wrap">
+  <div class="secHead reveal"><div class="eyebrow">Scent library</div><h2>Eight blends that behave in wax</h2>
+  <p>Tap a blend and it loads into your recipe with a sensible fragrance load. Notes are listed the way perfumers write them: what you smell first, next, and last.</p></div>
+  <div class="scentRail" id="scentRail"></div>
+</div></section>
+
+<section id="cure"><div class="wrap">
+  <div class="secHead reveal"><div class="eyebrow">Cure shelf</div><h2>Patience is an ingredient</h2>
+  <p>Fresh candles smell weak because the fragrance has not bonded with the wax yet. Log each pour and CandleKit counts down to the day it is truly ready.</p></div>
+  <div class="split">
+    <div class="card panel reveal">
+      <h3>Your shelf</h3><p class="helper" style="margin-bottom:0">Ready means cured, not just hard. Lighting early is the number one cause of "my candle has no smell".</p>
+      <div id="batchList"></div>
+      <div class="statRow">
+        <div class="miniStat"><b id="shelfTotal">0</b><span>batches</span></div>
+        <div class="miniStat"><b id="shelfCandles">0</b><span>candles curing</span></div>
+        <div class="miniStat"><b id="shelfReady">0</b><span>ready now</span></div>
+      </div>
+    </div>
+    <div class="card panel reveal" id="burn">
+      <h3>Burn-test log</h3><p class="helper" style="margin-bottom:0">Light one candle from every new recipe for 2–4 hours. A good burn melts edge to edge with a calm flame and no soot.</p>
+      <div class="miniForm">
+        <div class="field"><label for="burnMins">Burned for (minutes)</label><input id="burnMins" type="number" min="5" max="720" step="5" value="180"></div>
+        <div class="field"><label for="burnPool">Melt pool reached the edges?</label><select id="burnPool"><option value="full">Yes, edge to edge</option><option value="near">Almost</option><option value="tunnel">No — tunnelling</option></select></div>
+        <div class="field"><label for="burnSoot">Soot or big flame?</label><select id="burnSoot"><option value="clean">Clean, calm flame</option><option value="soot">Soot on the jar</option><option value="weak">Flame drowning / weak</option></select></div>
+        <div class="field"><label for="burnScent">Scent throw</label><select id="burnScent"><option value="strong">Fills the room</option><option value="soft">Soft, close-up only</option><option value="none">Barely there</option></select></div>
+        <div class="field full"><button class="btn" id="logBurnBtn" style="width:100%;justify-content:center">Log this burn test</button></div>
+      </div>
+      <div class="verdict" id="burnVerdict" style="display:none"></div>
+      <div id="burnList"></div>
+      <div class="statRow">
+        <div class="miniStat"><b id="burnTotal">0</b><span>tests logged</span></div>
+        <div class="miniStat"><b id="burnHours">0</b><span>hours burned</span></div>
+        <div class="miniStat"><b id="burnPass">0</b><span>clean burns</span></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="fix"><div class="wrap">
+  <div class="secHead reveal"><div class="eyebrow">Troubleshooting</div><h2>When a candle misbehaves</h2>
+  <p>Six classic problems, what causes them, and the one change to make next pour. Change one thing at a time or you will never know what fixed it.</p></div>
+  <div class="fixGrid" id="fixGrid"></div>
+</div></section>
+
+<section id="guides"><div class="wrap">
+  <div class="secHead reveal"><div class="eyebrow">Safety &amp; know-how</div><h2>Before you melt anything</h2>
+  <p>Hot wax and fragrance oil deserve respect. Tick the bench checklist once, then read the short guides.</p></div>
+  <div class="safeGrid">
+    <div class="reveal">
+      <div class="imgBox"><img class="flatImg" src="candlekit-flatlay.webp" alt="Candle making ingredients laid out: soy wax flakes, fragrance oil, wicks, scale and thermometer" onerror="this.style.display='none'"></div>
+      <div class="card panel" style="margin-top:20px">
+        <h3>Bench safety checklist</h3>
+        <p class="helper" style="margin-bottom:4px" id="safeProgress">0 of 8 done</p>
+        <div id="safeList"></div>
+      </div>
+    </div>
+    <div class="reveal">
+      <div id="guideList"></div>
+      <div class="card panel" style="margin-top:20px">
+        <h3>Your data stays here</h3>
+        <p class="helper">Recipes, shelf and burn tests live only in this browser (localStorage). No account, nothing uploaded.</p>
+        <div class="actions" style="margin-top:6px">
+          <button class="btn ghost small" id="removeSamplesBtn">Remove sample batch</button>
+          <button class="btn ghost small" id="eraseBtn">Erase everything</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <h3>CandleKit</h3>
+  <p>A free bench companion for home candle makers. Temperatures, wick sizes and burn times are sensible starting points — your wax and fragrance supplier's data sheet always wins, and every new recipe deserves a burn test before it is gifted or sold. Never leave a burning candle unattended.</p>
+  <div class="footRow"><span>Made for slow evenings and honest maths.</span><span id="footYear"></span></div>
+</div></footer>
+
+<div id="coach" role="dialog" aria-label="Quick tour">
+  <b id="coachTitle">Welcome to the bench</b>
+  <p id="coachText">Start with your jar size — the recipe does the rest.</p>
+  <div class="coachRow">
+    <div class="coachDots" id="coachDots"><i class="on"></i><i></i><i></i></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn ghost small" id="coachSkip" style="color:#f7e8cf;border-color:#a9825a">Skip</button>
+      <button class="btn small" id="coachNext">Next</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var KEY='candlekit_v1';
+var DAY=86400000;
+
+var WAXES={
+ soy:{name:'Soy (464-style)',short:'Soy',melt:85,frag:82,pour:57,cure:14,maxLoad:10,density:0.90},
+ coconut:{name:'Coconut-soy blend',short:'Coconut-soy',melt:82,frag:79,pour:60,cure:10,maxLoad:12,density:0.90},
+ paraffin:{name:'Paraffin',short:'Paraffin',melt:90,frag:85,pour:70,cure:3,maxLoad:10,density:0.90},
+ beeswax:{name:'Beeswax',short:'Beeswax',melt:80,frag:72,pour:68,cure:7,maxLoad:6,density:0.96}
+};
+var SCENTS=[
+ {name:'Amber Evening',color:'#b4532a',load:8,mood:'Warm, cosy, after-dinner',top:'Bergamot, cardamom',heart:'Amber, labdanum',base:'Sandalwood, vanilla'},
+ {name:'Monsoon Petrichor',color:'#5d7a3a',load:7,mood:'Rain on warm earth',top:'Wet leaves, lime',heart:'Vetiver, fig leaf',base:'Cedar, musk'},
+ {name:'Filter Coffee',color:'#4a2c17',load:8,mood:'Darshini mornings',top:'Roasted coffee',heart:'Cocoa, chicory',base:'Jaggery, tonka'},
+ {name:'Temple Marigold',color:'#e8a33d',load:6,mood:'Festival flowers',top:'Marigold, orange',heart:'Jasmine, tuberose',base:'Sandal, incense'},
+ {name:'Himalayan Cedar',color:'#6b4a2a',load:7,mood:'Quiet forest cabin',top:'Pine needle',heart:'Cedarwood, clove',base:'Leather, amber'},
+ {name:'Mango Grove',color:'#d98a2b',load:8,mood:'Summer afternoons',top:'Alphonso mango',heart:'Frangipani',base:'Coconut milk, musk'},
+ {name:'Rose & Oud',color:'#8e3b46',load:9,mood:'Evening, dressed up',top:'Damask rose',heart:'Saffron, peony',base:'Oud, patchouli'},
+ {name:'Lemongrass Spa',color:'#8a9a3b',load:6,mood:'Clean and calm',top:'Lemongrass, lemon',heart:'Green tea',base:'White musk'}
+];
+var FIXES=[
+ {t:'Tunnelling',c:'The wick is too small, or the first burn was too short.',f:'Size the wick up one step, and always burn until the melt pool reaches the edges (about 1 hour per 2.5 cm of diameter).'},
+ {t:'Sinkholes & wet spots',c:'Wax shrank as it cooled, or the jar was cold.',f:'Warm jars before pouring, pour a little cooler, and top up with a small second pour once a skin forms.'},
+ {t:'Frosting (white patches)',c:'Natural in soy — crystals form when wax cools slowly or fragrance is high.',f:'It is cosmetic, not a fault. Pour cooler, avoid temperature swings, and keep load at or under 8%.'},
+ {t:'Weak scent',c:'Lit before curing finished, fragrance added too cool, or load too low.',f:'Cure the full time, add fragrance at the recipe temperature and stir a full 2 minutes, then retest before raising the load.'},
+ {t:'Soot & mushroom wick',c:'Wick too big, wick left untrimmed, or fragrance overloaded.',f:'Trim to 5 mm before every burn, size the wick down, and check you are under the wax maximum load.'},
+ {t:'Sweating (oil on top)',c:'More fragrance than the wax can hold, or a warm storage spot.',f:'Drop the load 1–2%, store cool and dark, and wipe the surface before lighting.'}
+];
+var SAFETY=['Double boiler or pouring pitcher in a water bath — never wax directly on flame','Thermometer in the wax, not guessing by look','Kitchen scale for wax and fragrance, in grams','Heatproof gloves and a tray under the pouring area','Fragrance oil away from the stove; it is flammable','Jars warmed and wicks centred before pouring','A lid or damp cloth nearby — never water on a wax fire','Burn-test one candle before gifting or selling the batch'];
+var GUIDES=[
+ {t:'The water trick for jar size',b:'Fill your empty jar with water to where the wax line should be, pour the water into a jug on a scale, and read the grams. That number is your jar size in millilitres. Wax weighs about 0.9 g per ml once melted, which is why the recipe multiplies by 0.9 — a 200 ml jar at 90% fill holds about 162 g of mixture, not 200 g.'},
+ {t:'Fragrance load, explained plainly',b:'Load is fragrance as a percentage of the wax weight. At 8% load, every 100 g of wax gets 8 g of fragrance, so the finished candle is 108 g. CandleKit splits your total mixture that way round, so the jar ends up exactly as full as you planned. Most soy candles smell best at 6–8%; the wax maximum is a ceiling, not a target.'},
+ {t:'Why cure time matters',b:'When fragrance meets hot wax it needs days to bind evenly through the candle. Light it too early and the scent is weak and uneven, however good the recipe. Soy wants about two weeks, coconut-soy about ten days, beeswax a week, paraffin just a few days. The cure shelf counts it down for you.'},
+ {t:'Choosing a wick without tears',b:'Wick size follows jar diameter, not jar height. Too small and the candle tunnels; too big and it soots, mushrooms and burns too fast. CandleKit suggests a starting size from the diameter — then one burn test tells you the truth. Jars wider than about 9 cm usually burn better with two smaller wicks.'},
+ {t:'The honest burn test',b:'Burn one candle from each new recipe for 2–4 hours on a heatproof surface. You want a melt pool reaching the edges within about an hour per 2.5 cm of width, a calm flame, no soot on the jar and scent you can notice across the room. Log it here; if it fails, change exactly one thing — wick size first — and test again.'},
+ {t:'Pricing a candle fairly',b:'Add wax, fragrance, jar, wick and label for the true material cost, then multiply. Home makers often use 2.5× materials as a starting price, which leaves room for your time, packaging and the test candle you burned. The calculator shows both numbers so you never sell at a loss by accident.'}
+];
+var COACH=[
+ {t:'Welcome to the bench',b:'Start with your jar size in millilitres — weigh the water it holds. The recipe weighs everything else.'},
+ {t:'Pick a scent, or keep yours',b:'Tap any blend in the scent library and it loads into the recipe with a sensible fragrance load.'},
+ {t:'Save it, cure it, test it',b:'Save the batch to the cure shelf, wait out the cure, then log one honest burn test before gifting.'}
+];
+
+function todayStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function daysAgo(n){return todayStr(new Date(Date.now()-n*DAY))}
+function parseDay(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]).getTime()}
+function fmtDate(s){var d=new Date(parseDay(s));return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmtG(g){return (Math.round(g*10)/10).toLocaleString('en-IN')+' g'}
+function fmtRs(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
+
+function seed(){
+ return {seen:false,samples:true,
+  batches:[{id:'s1',name:'Amber Evening',wax:'soy',jars:4,poured:daysAgo(10),cure:14,sample:true}],
+  burns:[],safety:SAFETY.map(function(){return false}),scent:'Amber Evening'};
+}
+var state;
+try{state=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){state=seed()}
+if(!state.batches)state=seed();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+save();
+
+/* ---- maths (hand-checked) ---- */
+function recipe(o){
+ var wax=WAXES[o.wax]||WAXES.soy;
+ var perCandle=o.jarMl*(o.fillPct/100)*wax.density;         // grams of mixture in one jar
+ var waxPer=perCandle/(1+o.loadPct/100);                    // load is % of wax weight
+ var fragPer=perCandle-waxPer;
+ var burnRate=0.06*o.jarDia;                                // g/hour, scales with diameter
+ var burnHours=burnRate>0?perCandle/burnRate:0;
+ var costPer=(waxPer/1000)*o.waxPrice+(fragPer/100)*o.fragPrice+o.jarPrice+o.wickPrice;
+ return {perCandle:perCandle,waxPer:waxPer,fragPer:fragPer,
+  waxBatch:waxPer*o.jars,fragBatch:fragPer*o.jars,
+  burnRate:burnRate,burnHours:burnHours,costPer:costPer,
+  batchCost:costPer*o.jars,price:costPer*2.5,cure:wax.cure};
+}
+function wickFor(dia){
+ if(dia<45)return{name:'ECO 1 / CD 4',note:'single, centred'};
+ if(dia<=55)return{name:'ECO 4 / CD 6',note:'single, centred'};
+ if(dia<=65)return{name:'ECO 6 / CD 8',note:'single, centred'};
+ if(dia<=75)return{name:'ECO 8 / CD 12',note:'single, centred'};
+ if(dia<=90)return{name:'ECO 10 / CD 16',note:'single, centred'};
+ return{name:'2 × ECO 6',note:'two wicks, spaced evenly'};
+}
+function cureInfo(batch,now){
+ var ready=parseDay(batch.poured)+batch.cure*DAY;
+ var start=parseDay(batch.poured);
+ var t=(now||new Date());t=new Date(t.getFullYear(),t.getMonth(),t.getDate()).getTime();
+ var daysLeft=Math.ceil((ready-t)/DAY);
+ var pct=batch.cure>0?Math.min(100,Math.max(0,Math.round((t-start)/(batch.cure*DAY)*100))):100;
+ return {readyDate:todayStr(new Date(ready)),daysLeft:daysLeft,pct:pct,ready:daysLeft<=0};
+}
+function burnVerdict(b){
+ if(b.pool==='tunnel')return{pass:false,msg:'Tunnelling: the wick is likely one size too small, or the burn was too short. Burn a full session first; if it still tunnels, size the wick up.'};
+ if(b.soot==='soot')return{pass:false,msg:'Soot means the flame is working too hard — trim the wick to 5 mm, and if it repeats, size the wick down or check the fragrance load.'};
+ if(b.soot==='weak')return{pass:false,msg:'A drowning flame usually means the wick is too small for this fragrance, or the load is too high. Try one wick size up before changing anything else.'};
+ if(b.scent==='none')return{pass:false,msg:'Clean burn but no scent: check the cure finished, then add fragrance at the right temperature next pour before raising the load.'};
+ if(b.pool==='near')return{pass:false,msg:'Very close. A slightly longer first burn may finish the melt pool; if not, one wick size up will get there.'};
+ return{pass:true,msg:'That is a clean, honest burn — edge-to-edge pool, calm flame, real scent. This recipe is ready to gift or sell.'};
+}
+
+/* ---- calculator UI ---- */
+var currentWax='soy';
+function readInputs(){
+ function num(id,def){var v=parseFloat($(id).value);return isNaN(v)?def:v}
+ return {wax:currentWax,
+  jarMl:Math.max(10,num('#jarMl',200)),jarDia:Math.max(20,num('#jarDia',70)),
+  jars:Math.max(1,Math.round(num('#jars',4))),
+  fillPct:num('#fillPct',90),loadPct:num('#loadPct',8),
+  waxPrice:num('#waxPrice',450),fragPrice:num('#fragPrice',350),
+  jarPrice:num('#jarPrice',60),wickPrice:num('#wickPrice',12)};
+}
+function renderCalc(){
+ var o=readInputs(),r=recipe(o),wax=WAXES[o.wax],wick=wickFor(o.jarDia);
+ $('#fillVal').textContent=o.fillPct+'%';
+ $('#loadVal').textContent=(o.loadPct%1?o.loadPct.toFixed(1):o.loadPct)+'%';
+ $('#recipeTitle').textContent=wax.short+' candle recipe';
+ $('#loadHint').textContent=wax.short+' usually holds up to '+wax.maxLoad+'%.';
+ $('#resWax').textContent=fmtG(r.waxBatch);
+ $('#resFrag').textContent=fmtG(r.fragBatch);
+ $('#resPer').textContent=fmtG(r.perCandle);
+ $('#resWick').textContent=wick.name.split(' /')[0];
+ $('#resBurn').textContent=Math.round(r.burnHours)+' hrs';
+ $('#resCure').textContent=r.cure+' days';
+ $('#tMelt').textContent=wax.melt+'°C';$('#tFrag').textContent=wax.frag+'°C';
+ $('#tPour').textContent=wax.pour+'°C';$('#tMax').textContent=wax.maxLoad+'%';
+ $('#resCost').textContent=fmtRs(r.costPer);
+ $('#resBatchCost').textContent=fmtRs(r.batchCost);
+ $('#resPrice').textContent=fmtRs(r.price);
+ var name=$('#scentName').value.trim()||'Untitled candle';
+ $('#jarTitle').textContent=name;
+ $('#jarSub').textContent=o.jarMl+' ml jar · '+o.fillPct+'% fill · '+wax.short.toLowerCase()+' wax · about '+Math.round(r.burnHours)+' hours of light per candle.';
+ $('#wickBadge').textContent='Wick: '+wick.name+' · '+wick.note;
+ var fillH=Math.max(8,Math.min(96,o.fillPct-4));
+ $('#jarFill').style.height=fillH+'%';
+ $('#jarWick').style.bottom='calc('+fillH+'% - 6px)';
+ $('#jarFlame').style.bottom='calc('+fillH+'% + 14px)';
+ var v;
+ if(o.loadPct>wax.maxLoad)v='<b>Over the ceiling.</b> '+wax.short+' holds about '+wax.maxLoad+'% fragrance; at '+o.loadPct+'% expect sweating, soot and a weaker flame. Bring it down before you pour.';
+ else if(o.loadPct===0)v='<b>Unscented pour.</b> Perfectly fine for dinner-table candles — just wax, wick and a clean flame. Cure still helps the burn settle.';
+ else if(o.jarDia>90)v='<b>Wide jar.</b> Two wicks will melt this evenly where one would tunnel. Space them evenly and keep both centred.';
+ else v='<b>Good to pour.</b> Melt '+fmtG(r.waxBatch)+' of '+wax.short.toLowerCase()+' wax to '+wax.melt+'°C, stir in '+fmtG(r.fragBatch)+' of fragrance at '+wax.frag+'°C for two full minutes, pour at '+wax.pour+'°C, then cure '+r.cure+' days.';
+ $('#verdict').innerHTML=v;
+ $$('#waxChips .chip').forEach(function(c){c.classList.toggle('on',c.getAttribute('data-wax')===currentWax)});
+ $$('#scentRail .scent').forEach(function(c){c.classList.toggle('on',c.getAttribute('data-scent')===name)});
+ return {o:o,r:r,wick:wick,name:name};
+}
+function buildWaxChips(){
+ $('#waxChips').innerHTML=Object.keys(WAXES).map(function(k){
+  return '<button class="chip" data-wax="'+k+'">'+WAXES[k].name+'</button>'}).join('');
+ $$('#waxChips .chip').forEach(function(c){c.addEventListener('click',function(){currentWax=c.getAttribute('data-wax');renderCalc()})});
+}
+function buildScents(){
+ $('#scentRail').innerHTML=SCENTS.map(function(s){
+  return '<button class="card scent" data-scent="'+esc(s.name)+'"><div class="dot" style="background:'+s.color+'"></div><h3>'+esc(s.name)+'</h3><p>'+esc(s.mood)+'</p><div class="notes"><b>Top</b> '+esc(s.top)+'<br><b>Heart</b> '+esc(s.heart)+'<br><b>Base</b> '+esc(s.base)+'</div><div class="scentFoot"><span>'+s.load+'% load</span><span>Use this blend</span></div></button>'}).join('');
+ $$('#scentRail .scent').forEach(function(c){c.addEventListener('click',function(){
+  var s=SCENTS.filter(function(x){return x.name===c.getAttribute('data-scent')})[0];
+  if(!s)return;$('#scentName').value=s.name;$('#loadPct').value=s.load;state.scent=s.name;save();renderCalc();
+  toast(s.name+' loaded at '+s.load+'%');
+  var el=$('#calculator');if(el&&el.scrollIntoView)try{el.scrollIntoView({behavior:'smooth'})}catch(e){}
+ })});
+}
+
+/* ---- shelf + burn log ---- */
+function renderShelf(){
+ var list=$('#batchList');
+ if(!state.batches.length){list.innerHTML='<div class="empty">Your shelf is empty. Pour a batch above and save it — the countdown starts today.</div>'}
+ else list.innerHTML=state.batches.map(function(b){
+  var ci=cureInfo(b);
+  return '<div class="batch" data-id="'+b.id+'"><div class="batchTop"><b>'+esc(b.name)+'</b><span class="pill '+(ci.ready?'ready':'wait')+'">'+(ci.ready?'Ready to light':ci.daysLeft+(ci.daysLeft===1?' day':' days')+' to go')+'</span></div>'
+   +'<div class="bar"><i style="width:'+ci.pct+'%"></i></div>'
+   +'<div class="batchMeta">'+b.jars+' × '+(WAXES[b.wax]?WAXES[b.wax].short:b.wax)+' · poured '+fmtDate(b.poured)+' · ready '+fmtDate(ci.readyDate)+(b.sample?' · sample':'')+'</div>'
+   +'<div style="text-align:right"><button class="iconBtn delBatch" data-id="'+b.id+'" aria-label="Delete batch">Remove</button></div></div>'}).join('');
+ $$('.delBatch').forEach(function(btn){btn.addEventListener('click',function(){
+  state.batches=state.batches.filter(function(b){return b.id!==btn.getAttribute('data-id')});save();renderShelf();renderStats();toast('Batch removed from the shelf')})});
+ var candles=state.batches.reduce(function(s,b){return s+b.jars},0);
+ var ready=state.batches.filter(function(b){return cureInfo(b).ready}).length;
+ $('#shelfTotal').textContent=state.batches.length;
+ $('#shelfCandles').textContent=candles;
+ $('#shelfReady').textContent=ready;
+}
+function renderBurns(){
+ var list=$('#burnList');
+ if(!state.burns.length)list.innerHTML='<div class="empty">No burn tests yet. Your first honest test goes here.</div>';
+ else list.innerHTML=state.burns.slice().reverse().map(function(b){
+  var v=burnVerdict(b);
+  return '<div class="logRow"><div><b>'+esc(b.name||'Candle')+'</b> · '+b.mins+' min<small>'+fmtDate(b.date)+' · pool: '+b.pool+' · flame: '+b.soot+' · scent: '+b.scent+'</small></div><span class="pill '+(v.pass?'ready':'wait')+'">'+(v.pass?'Clean burn':'Adjust')+'</span></div>'}).join('');
+ $('#burnTotal').textContent=state.burns.length;
+ $('#burnHours').textContent=Math.round(state.burns.reduce(function(s,b){return s+b.mins},0)/60*10)/10;
+ $('#burnPass').textContent=state.burns.filter(function(b){return burnVerdict(b).pass}).length;
+}
+function renderStats(){
+ $('#statBatches').textContent=state.batches.length;
+ $('#statReady').textContent=state.batches.filter(function(b){return cureInfo(b).ready}).length;
+ $('#statTests').textContent=state.burns.length;
+}
+function renderSafety(){
+ $('#safeList').innerHTML=SAFETY.map(function(s,i){
+  return '<button class="check'+(state.safety[i]?' done':'')+'" data-i="'+i+'"><span class="box">'+(state.safety[i]?'<svg width="13" height="13" viewBox="0 0 14 14"><path d="M2 7.5 5.5 11 12 3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>':'')+'</span><span>'+esc(s)+'</span></button>'}).join('');
+ $$('#safeList .check').forEach(function(c){c.addEventListener('click',function(){
+  var i=+c.getAttribute('data-i');state.safety[i]=!state.safety[i];save();renderSafety()})});
+ var done=state.safety.filter(Boolean).length;
+ $('#safeProgress').textContent=done+' of '+SAFETY.length+' done'+(done===SAFETY.length?' — bench is ready. Melt away.':'');
+}
+function buildStatic(){
+ $('#fixGrid').innerHTML=FIXES.map(function(f){
+  return '<div class="card fix reveal"><h3>'+esc(f.t)+'</h3><p><b>Cause:</b> '+esc(f.c)+'</p><p style="margin-top:8px"><b>Fix:</b> '+esc(f.f)+'</p></div>'}).join('');
+ $('#guideList').innerHTML=GUIDES.map(function(g){
+  return '<div class="guide"><button class="guideBtn">'+esc(g.t)+'<span class="chev">▾</span></button><div class="guideBody"><p>'+esc(g.b)+'</p></div></div>'}).join('');
+ $$('#guideList .guide').forEach(function(g){
+  g.querySelector('.guideBtn').addEventListener('click',function(){
+   var open=g.classList.toggle('open');
+   g.querySelector('.guideBody').style.maxHeight=open?'340px':'0'})});
+}
+
+/* ---- toast / coach / intro ---- */
+var toastTimer=null;
+function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');
+ if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},2600)}
+var coachStep=0;
+function showCoach(step){
+ coachStep=step;$('#coachTitle').textContent=COACH[step].t;$('#coachText').textContent=COACH[step].b;
+ $('#coachNext').textContent=step===COACH.length-1?'Start pouring':'Next';
+ $$('#coachDots i').forEach(function(d,i){d.classList.toggle('on',i===step)});
+ $('#coach').classList.add('show');
+}
+function endCoach(){$('#coach').classList.remove('show');state.seen=true;save()}
+function hideIntro(){
+ var intro=$('#intro');if(intro.classList.contains('hide'))return;
+ intro.classList.add('hide');
+ if(!state.seen)setTimeout(function(){showCoach(0)},450);
+}
+
+/* ---- events ---- */
+['#jarMl','#jarDia','#jars','#fillPct','#loadPct','#scentName','#waxPrice','#fragPrice','#jarPrice','#wickPrice'].forEach(function(id){
+ $(id).addEventListener('input',renderCalc);$(id).addEventListener('change',renderCalc)});
+$('#lightBtn').addEventListener('click',function(){
+ var lit=$('#jar').classList.toggle('lit');$('#jarStage').classList.toggle('lit',lit);
+ this.textContent=lit?'Blow it out':'Light the preview'});
+$('#saveBatchBtn').addEventListener('click',function(){
+ var c=renderCalc();
+ state.batches.unshift({id:'b'+Date.now(),name:c.name,wax:c.o.wax,jars:c.o.jars,poured:todayStr(),cure:c.r.cure});
+ save();renderShelf();renderStats();
+ toast('Saved — ready '+fmtDate(cureInfo(state.batches[0]).readyDate));
+ var el=$('#cure');if(el&&el.scrollIntoView)try{el.scrollIntoView({behavior:'smooth'})}catch(e){}});
+$('#copyBtn').addEventListener('click',function(){
+ var c=renderCalc(),wax=WAXES[c.o.wax];
+ var text='CandleKit recipe — '+c.name+'\n'+c.o.jars+' × '+c.o.jarMl+' ml jars ('+c.o.jarDia+' mm), '+c.o.fillPct+'% fill, '+wax.name+'\n'
+  +'Melt '+fmtG(c.r.waxBatch)+' wax to '+wax.melt+'°C · add '+fmtG(c.r.fragBatch)+' fragrance ('+c.o.loadPct+'% load) at '+wax.frag+'°C · pour at '+wax.pour+'°C\n'
+  +'Wick: '+c.wick.name+' ('+c.wick.note+') · cure '+c.r.cure+' days · about '+Math.round(c.r.burnHours)+' hrs burn each\n'
+  +'Cost '+fmtRs(c.r.costPer)+' per candle · suggested price '+fmtRs(c.r.price);
+ function done(){toast('Recipe copied — paste it anywhere')}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){toast('Copy blocked by the browser')});
+ else toast('Copy not available in this browser')});
+$('#logBurnBtn').addEventListener('click',function(){
+ var b={id:'t'+Date.now(),date:todayStr(),name:$('#scentName').value.trim()||'Candle',
+  mins:Math.max(5,parseInt($('#burnMins').value,10)||180),
+  pool:$('#burnPool').value,soot:$('#burnSoot').value,scent:$('#burnScent').value};
+ state.burns.push(b);save();renderBurns();renderStats();
+ var v=burnVerdict(b),box=$('#burnVerdict');
+ box.style.display='block';box.innerHTML='<b>'+(v.pass?'Clean burn.':'One change to make.')+'</b> '+esc(v.msg);
+ toast('Burn test logged')});
+$('#removeSamplesBtn').addEventListener('click',function(){
+ var before=state.batches.length;
+ state.batches=state.batches.filter(function(b){return !b.sample});state.samples=false;save();
+ renderShelf();renderStats();toast(before===state.batches.length?'No sample batch on the shelf':'Sample batch removed')});
+var eraseArmed=false;
+$('#eraseBtn').addEventListener('click',function(){
+ if(!eraseArmed){eraseArmed=true;this.textContent='Tap again to erase everything';
+  var btn=this;setTimeout(function(){eraseArmed=false;btn.textContent='Erase everything'},3500);return}
+ state={seen:true,samples:false,batches:[],burns:[],safety:SAFETY.map(function(){return false}),scent:'Amber Evening'};
+ save();renderShelf();renderBurns();renderSafety();renderStats();eraseArmed=false;
+ this.textContent='Erase everything';toast('Everything erased — fresh bench')});
+$('#coachNext').addEventListener('click',function(){if(coachStep<COACH.length-1)showCoach(coachStep+1);else endCoach()});
+$('#coachSkip').addEventListener('click',endCoach);
+$('#intro').addEventListener('click',hideIntro);
+$('#intro').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')hideIntro()});
+
+/* reveal on scroll */
+if('IntersectionObserver' in window){
+ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+ $$('.reveal').forEach(function(el){io.observe(el)});
+}else $$('.reveal').forEach(function(el){el.classList.add('in')});
+
+/* boot */
+buildWaxChips();buildScents();buildStatic();renderCalc();renderShelf();renderBurns();renderSafety();renderStats();
+$('#footYear').textContent='CandleKit · '+new Date().getFullYear();
+setTimeout(hideIntro,state.seen?1400:3600);
+
+window.CandleKit={WAXES:WAXES,SCENTS:SCENTS,FIXES:FIXES,SAFETY:SAFETY,GUIDES:GUIDES,
+ recipe:recipe,wickFor:wickFor,cureInfo:cureInfo,burnVerdict:burnVerdict,
+ getState:function(){return state},renderCalc:renderCalc,KEY:KEY};
+})();
+</script>
+</body>
+</html>
